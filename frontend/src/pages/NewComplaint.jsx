@@ -1,9 +1,11 @@
 import AutocompleteInput from "../components/Autocomplete";
 import { useState, useRef, useEffect } from "react";
 import axios from "axios";
-import { DEPARTMENTS} from "../utils/constants";
+import { API_URL, DEPARTMENTS } from "../utils/constants";
+import { authHeader } from "../utils/helpers";
 import { useNavigate } from "react-router-dom";
 import DuplicateModal from "../components/DuplicateModal";
+
 export default function NewComplaint() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ title: "", description: "", locationText: "", department: "" });
@@ -29,13 +31,13 @@ export default function NewComplaint() {
 
       // 🔁 First check duplicates
       const checkRes = await axios.post(
-        "https://cgrs-backend.onrender.com/api/complaints/check-duplicate",
+        `${API_URL}/complaints/check-duplicate`,
         {
           title: form.title,
           locationText: form.locationText,
           department: form.department
         },
-        { headers: { Authorization: `Bearer ${token}` } }
+        authHeader()
       );
 
       if (checkRes.data.duplicate) {
@@ -44,7 +46,7 @@ export default function NewComplaint() {
         return;
       }
 
-      await submitComplaint(token);
+      await submitComplaint();
 
     } catch (err) {
       console.error(err);
@@ -53,7 +55,7 @@ export default function NewComplaint() {
     }
   };
 
-  const submitComplaint = async (token) => {
+  const submitComplaint = async () => {
     setSubmitState('submitting');
 
     const fd = new FormData();
@@ -63,11 +65,7 @@ export default function NewComplaint() {
     fd.append("department", form.department);
     for (let i = 0; i < photos.length; i++) fd.append("photos", photos[i]);
 
-    await axios.post(
-      "https://cgrs-backend.onrender.com/api/complaints",
-      fd,
-      { headers: { Authorization: `Bearer ${token}` } }
-    );
+    await axios.post(`${API_URL}/complaints`, fd, authHeader());
 
     setSubmitState('submitted');
 
@@ -82,12 +80,7 @@ export default function NewComplaint() {
 
   const handleUpvote = async (id) => {
     try {
-      const token = localStorage.getItem("token");
-      await axios.post(
-        `https://cgrs-backend.onrender.com/api/complaints/${id}/upvote`,
-        {},
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      await axios.post(`${API_URL}/complaints/${id}/upvote`, {}, authHeader());
       alert("Upvoted successfully!");
       setDuplicateData(null);
       navigate("/all");
@@ -97,9 +90,8 @@ export default function NewComplaint() {
   };
 
   const handleSubmitAnyway = async () => {
-    const token = localStorage.getItem("token");
     setDuplicateData(null);
-    await submitComplaint(token);
+    await submitComplaint();
   };
 
   const handleCloseModal = () => {

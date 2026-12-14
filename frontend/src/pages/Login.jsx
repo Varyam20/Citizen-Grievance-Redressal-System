@@ -1,34 +1,30 @@
 import { useState } from "react";
 import axios from "axios";
+import { API_URL, INVALID_EMAIL_MESSAGE } from "../utils/constants";
+import { isValidEmail } from "../utils/helpers";
 
 export default function Login() {
   const [form, setForm] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);
 
-  const isValidEmail = (email) => {
-    const validDomains = ['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'aol.com', 'mail.com', 'protonmail.com', 'cgrs.in'];
-    const domain = email.split('@')[1];
-    return validDomains.includes(domain?.toLowerCase());
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (!isValidEmail(form.email)) {
-      alert('Please use a valid email domain (gmail.com, yahoo.com, outlook.com, hotmail.com, aol.com, mail.com, or protonmail.com)');
+      alert(INVALID_EMAIL_MESSAGE);
       return;
     }
 
     try {
       setLoading(true);
-      const res = await axios.post("https://cgrs-backend.onrender.com/api/auth/login", form);
+      const res = await axios.post(`${API_URL}/auth/login`, form);
 
       // Save auth data
-  localStorage.setItem("token", res.data.token);
-  localStorage.setItem("role", res.data.role);
-  localStorage.setItem("department", res.data.department || "");
-  localStorage.setItem("name", res.data.name);
-  localStorage.setItem("id", res.data.id);
+      localStorage.setItem("token", res.data.token);
+      localStorage.setItem("role", res.data.role);
+      localStorage.setItem("department", res.data.department || "");
+      localStorage.setItem("name", res.data.name);
+      localStorage.setItem("id", res.data.id);
 
       // Redirect based on role
       if (res.data.role === "authority") {

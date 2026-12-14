@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { API_URL, INVALID_EMAIL_MESSAGE } from "../utils/constants";
+import { isValidEmail } from "../utils/helpers";
 
 export default function Register() {
   const [form, setForm] = useState({ name: "", email: "", password: "" });
@@ -8,23 +10,17 @@ export default function Register() {
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const isValidEmail = (email) => {
-    const validDomains = ['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'aol.com', 'mail.com', 'protonmail.com', 'cgrs.in'];
-    const domain = email.split('@')[1];
-    return validDomains.includes(domain?.toLowerCase());
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
     if (!isValidEmail(form.email)) {
-      setError('Please use a valid email domain (gmail.com, yahoo.com, outlook.com, hotmail.com, aol.com, mail.com, or protonmail.com)');
+      setError(INVALID_EMAIL_MESSAGE);
       return;
     }
 
     try {
-      await axios.post("https://cgrs-backend.onrender.com/api/auth/register", form);
+      await axios.post(`${API_URL}/auth/register`, form);
       setRegistered(true);
       setTimeout(() => {
         navigate("/");

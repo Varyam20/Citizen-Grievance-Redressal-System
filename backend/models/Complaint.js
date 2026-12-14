@@ -8,7 +8,7 @@ const complaintSchema = new mongoose.Schema(
     locationText: { type: String, required: true }, // e.g., sector-17
     department: { type: String, required: true },
 
-    photos: [String], // ✅ removed duplicate
+    photos: [String], // Cloudinary URLs (older complaints may hold "uploads/..." paths)
 
     status: {
       type: String,
@@ -36,14 +36,14 @@ const complaintSchema = new mongoose.Schema(
       }
     ],
 
-    resolvedAt: { type: Date } // ✅ NEW FIELD
+    resolvedAt: { type: Date }
   },
   {
-    timestamps: true // ✅ Automatically adds createdAt & updatedAt
+    timestamps: true // adds createdAt & updatedAt
   }
 );
-// Performance Indexes
-complaintSchema.index({ department: 1 });
+
+// Performance indexes (the compound index below also covers department-only queries)
 complaintSchema.index({ status: 1 });
 complaintSchema.index({ locationText: 1 });
 complaintSchema.index({ createdAt: -1 });

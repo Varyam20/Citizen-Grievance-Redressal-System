@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import axios from "axios";
+import { API_URL } from "../utils/constants";
+import { authHeader, getImageUrl } from "../utils/helpers";
 
 export default function FullComplaintView() {
   const { id } = useParams();
@@ -11,11 +13,7 @@ export default function FullComplaintView() {
 
   const fetchComplaint = async () => {
     try {
-      // Directly fetch the single complaint by ID (much more efficient!)
-      const res = await axios.get(
-        `https://cgrs-backend.onrender.com/api/complaints/${id}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      const res = await axios.get(`${API_URL}/complaints/${id}`, authHeader());
       setComplaint(res.data);
     } catch (err) {
       console.error("Error fetching complaint:", err);
@@ -30,13 +28,7 @@ export default function FullComplaintView() {
 
   const handleReopen = async () => {
     try {
-      await axios.put(
-        `https://cgrs-backend.onrender.com/complaints/${id}/reopen`,
-        {},
-        {
-          headers: { Authorization: `Bearer ${token}` }
-        }
-      );
+      await axios.put(`${API_URL}/complaints/${id}/reopen`, {}, authHeader());
 
       await fetchComplaint(); // refresh
       alert("Complaint reopened successfully");
@@ -103,7 +95,7 @@ export default function FullComplaintView() {
             {complaint.photos.map((p, i) => (
               <img
                 key={i}
-                src={`https://cgrs-backend.onrender.com/${p.replace(/\\/g, "/")}`}
+                src={getImageUrl(p)}
                 alt="Complaint"
                 className="max-w-full h-auto object-contain rounded-xl border border-gray-300 shadow"
                 style={{ maxHeight: "18rem" }}

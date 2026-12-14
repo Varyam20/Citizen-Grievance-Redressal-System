@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { API_URL } from "../utils/constants";
+import { authHeader, getStatusColor } from "../utils/helpers";
 
 export default function MyComplaints() {
 
@@ -9,10 +11,7 @@ export default function MyComplaints() {
   const fetchMine = async () => {
     try {
 
-      const res = await axios.get(
-        "https://cgrs-backend.onrender.com/api/complaints/my",
-        { headers:{ Authorization:`Bearer ${token}` } }
-      );
+      const res = await axios.get(`${API_URL}/complaints/my`, authHeader());
 
       setMine(res.data);
 
@@ -29,11 +28,7 @@ export default function MyComplaints() {
   const handleReopen = async (id)=>{
     try{
 
-      await axios.put(
-        `https://cgrs-backend.onrender.com/api/complaints/${id}/reopen`,
-        {},
-        { headers:{ Authorization:`Bearer ${token}` } }
-      );
+      await axios.put(`${API_URL}/complaints/${id}/reopen`, {}, authHeader());
 
       alert("Complaint reopened successfully");
       fetchMine();
@@ -50,10 +45,7 @@ export default function MyComplaints() {
 
     try{
 
-      await axios.delete(
-        `https://cgrs-backend.onrender.com/api/complaints/${id}`,
-        { headers:{ Authorization:`Bearer ${token}` } }
-      );
+      await axios.delete(`${API_URL}/complaints/${id}`, authHeader());
 
       alert("Complaint deleted successfully");
 
@@ -117,19 +109,7 @@ export default function MyComplaints() {
 
                   <div className="text-xs mt-1">
                     Status: 
-                    <span className={`font-medium ${
-                      c.status === "Resolved"
-                        ? "text-green-600"
-                        : c.status === "In Progress"
-                        ? "text-yellow-600"
-                        : c.status === "On Hold"
-                        ? "text-orange-600"
-                        : c.status === "Rejected"
-                        ? "text-red-600"
-                        : c.status === "Reopened"
-                        ? "text-purple-600"
-                        : "text-gray-700"
-                    }`}>{c.status}</span>
+                    <span className={`font-medium ${getStatusColor(c.status)}`}>{c.status}</span>
                   </div>
 
                 </div>

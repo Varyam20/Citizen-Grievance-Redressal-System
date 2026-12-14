@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { API_URL, DEPARTMENTS } from "../utils/constants";
+import { authHeader, getImageUrl, getStatusColor } from "../utils/helpers";
 
 export default function AllComplaints() {
   const [all, setAll] = useState([]);
@@ -10,13 +12,8 @@ export default function AllComplaints() {
 
   const fetchComplaints = async () => {
     try {
-      const r2 = await axios.get(
-        "https://cgrs-backend.onrender.com/api/complaints/all",
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-      setAll(r2.data);
+      const res = await axios.get(`${API_URL}/complaints/all`, authHeader());
+      setAll(res.data);
     } catch (err) {
       console.error(err);
     }
@@ -29,11 +26,7 @@ export default function AllComplaints() {
 
   const upvote = async (id) => {
     try {
-      await axios.post(
-        `https://cgrs-backend.onrender.com/api/complaints/${id}/upvote`,
-        {},
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      await axios.post(`${API_URL}/complaints/${id}/upvote`, {}, authHeader());
 
       fetchComplaints(); // refresh after upvote
 
@@ -62,11 +55,9 @@ export default function AllComplaints() {
             onChange={(e) => setDeptFilter(e.target.value)}
           >
             <option value="">All Departments</option>
-            <option>Roads</option>
-            <option>Water</option>
-            <option>Electricity</option>
-            <option>Sanitation</option>
-            <option>General</option>
+            {DEPARTMENTS.map((d) => (
+              <option key={d}>{d}</option>
+            ))}
           </select>
         </div>
 
@@ -119,7 +110,7 @@ export default function AllComplaints() {
                         {c.photos.map((p, i) => (
                           <img
                             key={i}
-                            src={`https://cgrs-backend.onrender.com/${p.replace(/\\/g, "/")}`}
+                            src={getImageUrl(p)}
                             alt="Complaint"
                             className="w-24 h-24 object-cover rounded border"
                           />
@@ -130,21 +121,7 @@ export default function AllComplaints() {
                     {/* Status */}
                     <div className="text-xs mt-1">
                       Status:{" "}
-                      <span
-                        className={`font-medium ${
-                          c.status === "Resolved"
-                            ? "text-green-600"
-                            : c.status === "In Progress"
-                            ? "text-yellow-600"
-                            : c.status === "On Hold"
-                            ? "text-orange-600"
-                            : c.status === "Rejected"
-                            ? "text-red-600"
-                            : c.status === "Reopened"
-                            ? "text-purple-600"
-                            : "text-gray-700"
-                        }`}
-                      >
+                      <span className={`font-medium ${getStatusColor(c.status)}`}>
                         {c.status}
                       </span>
                     </div>
