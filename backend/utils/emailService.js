@@ -1,24 +1,20 @@
 import { Resend } from "resend";
-import Notification from "../models/Notification.js";
-import dotenv from "dotenv";
 
-dotenv.config();
+// Emails are optional: without RESEND_API_KEY they are skipped instead of crashing the server
+const resend = process.env.RESEND_API_KEY
+  ? new Resend(process.env.RESEND_API_KEY)
+  : null;
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+console.log(
+  resend
+    ? "📧 Resend email service initialized"
+    : "⚠️ RESEND_API_KEY not set: email notifications are disabled"
+);
 
-console.log("📧 Resend email service initialized");
-
-export const sendEmail = async (
-  to,
-  subject,
-  html,
-  userId = null,
-  complaintId = null,
-  type = null
-) => {
+export const sendEmail = async (to, subject, html) => {
+  if (!resend || !to) return;
 
   try {
-
     // Redirect fake authority domains to demo inbox
     if (to.endsWith("@cgrs.in")) {
       console.log(`Redirecting ${to} → ${process.env.DEMO_EMAIL}`);
@@ -38,20 +34,7 @@ export const sendEmail = async (
     }
 
     console.log("📨 Email sent:", data.id);
-
-    // Save notification log
-    if (userId) {
-      await Notification.create({
-        userId,
-        email: to,
-        subject,
-        complaintId,
-        type
-      });
-    }
-
   } catch (err) {
     console.error("Email failed:", err.message);
   }
-
 };

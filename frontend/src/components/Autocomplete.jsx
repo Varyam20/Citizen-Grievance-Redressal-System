@@ -1,4 +1,4 @@
-// src/components/AutocompleteInput.jsx
+// Location input with suggestions from the Photon geocoding API (biased to Chandigarh)
 import { useState, useEffect, useRef } from "react";
 
 export default function AutocompleteInput({ value, onChange, placeholder = "Enter location (Chandigarh)" }) {

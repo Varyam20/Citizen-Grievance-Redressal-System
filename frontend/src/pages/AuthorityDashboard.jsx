@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { API_URL } from "../utils/constants";
+import { authHeader, getImageUrl, getStatusColor } from "../utils/helpers";
 
 export default function AuthorityDashboard() {
 
@@ -8,7 +10,7 @@ export default function AuthorityDashboard() {
   const [update, setUpdate] = useState({ status: "", comment: "" });
   const [savingState, setSavingState] = useState(null);
 
-  // 🔥 NEW STATES
+  // Filters, sorting and pagination (all applied by the backend)
   const [statusFilter, setStatusFilter] = useState("");
   const [areaFilter, setAreaFilter] = useState("");
   const [sortOption, setSortOption] = useState("date");
@@ -17,43 +19,16 @@ export default function AuthorityDashboard() {
 
   const token = localStorage.getItem("token");
 
-  // 🔥 FETCH FUNCTION (NOW DYNAMIC)
   const fetchComplaints = async () => {
     if (!token) return;
     try {
-      const params = { page, limit: 6 };
+      const params = { page, limit: 6, sort: sortOption };
       if (statusFilter) params.status = statusFilter;
       if (areaFilter) params.area = areaFilter;
-      if (sortOption) params.sort = sortOption;
 
-      const res = await axios.get(
-        "https://cgrs-backend.onrender.com/api/complaints",
-        {
-          headers: { Authorization: `Bearer ${token}` },
-          params,
-        }
-      );
+      const res = await axios.get(`${API_URL}/complaints`, { ...authHeader(), params });
 
-      let fetched = res.data.complaints || [];
-
-      // fallback client-side filtering/sorting in case backend params were ignored
-      if (areaFilter) {
-        const af = areaFilter.toLowerCase();
-        fetched = fetched.filter((c) =>
-          c.locationText?.toLowerCase().includes(af)
-        );
-      }
-
-      if (sortOption === "upvotes") {
-        fetched.sort((a, b) => (b.upvotes || 0) - (a.upvotes || 0));
-      } else {
-        // date
-        fetched.sort(
-          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        );
-      }
-
-      setComplaints(fetched);
+      setComplaints(res.data.complaints || []);
       setTotalPages(res.data.totalPages || 1);
 
     } catch (err) {
@@ -69,11 +44,7 @@ export default function AuthorityDashboard() {
     try {
       setSavingState({ id, state: "saving" });
 
-      await axios.put(
-        `https://cgrs-backend.onrender.com/api/complaints/${id}/status`,
-        update,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      await axios.put(`${API_URL}/complaints/${id}/status`, update, authHeader());
 
       setSavingState({ id, state: "saved" });
 
@@ -97,7 +68,7 @@ export default function AuthorityDashboard() {
         Authority Dashboard
       </h1>
 
-      {/* 🔥 FILTER SECTION */}
+      {/* Filters */}
       <div className="flex gap-4 mb-6 flex-wrap">
 
         <select
@@ -140,17 +111,10 @@ export default function AuthorityDashboard() {
 
       </div>
 
-      {/* 🔥 COMPLAINT GRID */}
+      {/* Complaint grid (the backend hides Resolved/Rejected unless a status is chosen) */}
       <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-6">
 
-        {(complaints
-          .filter((c) => {
-            // If a specific status is chosen, only show complaints with that status
-            if (statusFilter) return c.status === statusFilter;
-            // by default, hide Resolved and Rejected from active view
-            return c.status !== "Resolved" && c.status !== "Rejected";
-          })
-        ).map((c) => (
+        {complaints.map((c) => (
 
           <div
             key={c._id}
@@ -178,19 +142,7 @@ export default function AuthorityDashboard() {
 
               <div className="mt-2 text-sm">
                 Status:{" "}
-                <span className={`font-medium ${
-                  c.status === "Resolved"
-                    ? "text-green-600"
-                    : c.status === "In Progress"
-                    ? "text-yellow-600"
-                    : c.status === "On Hold"
-                    ? "text-orange-600"
-                    : c.status === "Rejected"
-                    ? "text-red-600"
-                    : c.status === "Reopened"
-                    ? "text-purple-600"
-                    : "text-gray-700"
-                }`}>{c.status}</span>
+                <span className={`font-medium ${getStatusColor(c.status)}`}>{c.status}</span>
               </div>
 
               {c.photos?.length > 0 && (
@@ -198,7 +150,7 @@ export default function AuthorityDashboard() {
                   {c.photos.map((p, i) => (
                     <img
                       key={i}
-                      src={`https://cgrs-backend.onrender.com/${p.replace(/\\/g, "/")}`}
+                      src={getImageUrl(p)}
                       alt="Complaint"
                       className="w-24 h-24 object-cover rounded border"
                     />
@@ -213,7 +165,7 @@ export default function AuthorityDashboard() {
               ))}
             </div>
 
-            {/* 🔥 UPDATE SECTION */}
+            {/* Update section */}
             <div className="mt-2">
 
               <button
@@ -298,7 +250,7 @@ export default function AuthorityDashboard() {
 
       </div>
 
-      {/* 🔥 PAGINATION */}
+      {/* Pagination */}
       <div className="flex gap-2 mt-8 justify-center">
 
         <button

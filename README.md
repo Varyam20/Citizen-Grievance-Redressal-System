@@ -9,6 +9,8 @@ A full-stack web application that enables citizens to raise complaints, authorit
 * 🔗 Frontend: https://citizen-grievance-redressal-system.vercel.app
 * 🔗 Backend API: https://cgrs-backend.onrender.com
 
+> ⏳ The backend is hosted on Render's free plan and sleeps when idle, so the first request can take up to a minute. After that, the site responds normally.
+
 ---
 
 ## 📌 Features
@@ -20,8 +22,8 @@ A full-stack web application that enables citizens to raise complaints, authorit
 * View personal complaints
 * Browse all complaints
 * Upvote issues to highlight importance
-* Reopen resolved complaints
-* Get emails when their filed complaint's status gets updated or a new comment is added
+* Reopen resolved or rejected complaints
+* Delete their own complaints
 
 ### 🏢 Authority
 
@@ -33,7 +35,7 @@ A full-stack web application that enables citizens to raise complaints, authorit
 
 ### 📢 System Features
 
-* 📧 Email notifications (Resend integration)
+* 📧 Email notifications on new, deleted, updated, commented and reopened complaints (Resend; sent to a demo inbox in this deployment)
 * 🖼 Image uploads (Cloudinary)
 * 🔍 Duplicate complaint detection
 * 🔐 Rate limiting & security middleware
@@ -86,45 +88,67 @@ Resend (Emails)
 
 ## 🔐 Environment Variables
 
-### Backend (`.env`)
+### Backend (`backend/.env`)
+
+Copy [`backend/.env.example`](backend/.env.example) to `backend/.env`.
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `MONGO_URI` | ✅ | MongoDB connection string (Atlas or local) |
+| `JWT_SECRET` | ✅ | Secret used to sign login tokens |
+| `PORT` | | Defaults to `5000` |
+| `RESEND_API_KEY`, `DEMO_EMAIL` | | Email notifications (disabled if not set) |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | | Photo uploads |
+| `SEED_PASSWORD` | | Password for the demo accounts created by `npm run seed` |
+
+### Frontend (`frontend/.env`)
 
 ```
-PORT=5000
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_secret
-RESEND_API_KEY=your_resend_key
-DEMO_EMAIL=your_email
-
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
-
-CLIENT_URL=https://your-frontend-url
+VITE_API_URL=http://localhost:5000/api
 ```
 
-### Frontend (`.env`)
+If not set, the frontend uses the deployed backend (`https://cgrs-backend.onrender.com/api`).
+
+---
+
+## 📁 Project Structure
 
 ```
-VITE_API_URL=https://your-backend-url/api
+backend/
+  server.js           Express app: middleware, routes, DB connection
+  config/             Cloudinary setup
+  middleware/         JWT auth and role checks
+  models/             Mongoose models (User, Complaint)
+  routes/             /api/auth and /api/complaints
+  scripts/seed.js     Creates demo accounts and sample complaints
+  utils/              Email service (Resend)
+  uploads/            Sample images and images from before the move to Cloudinary
+frontend/
+  src/pages/          One component per route
+  src/components/     Navbar, location autocomplete, duplicate-complaint modal
+  src/utils/          Shared constants (API URL, departments) and helpers
+docs/
+  diagrams/           Data flow (DFD) and UML diagrams
+  screenshots/        Screenshots used in this README
+  srs.pdf             Software Requirements Specification
 ```
 
 ---
 
 ## 🧪 Demo Credentials
 
-### 👤 Citizen
+All demo accounts share the same password: `TODO_SET_AFTER_SEEDING`
 
-```
-Email: princygarg2004@gmail.com
-Password: your_password
-```
+| Role | Email |
+|---|---|
+| 👤 Citizen | `citizen@cgrs.in` |
+| 🏢 Authority (Roads) | `roads@cgrs.in` |
+| 🏢 Authority (Water) | `water@cgrs.in` |
+| 🏢 Authority (Electricity) | `electricity@cgrs.in` |
+| 🏢 Authority (Sanitation) | `sanitation@cgrs.in` |
+| 🏢 Authority (General) | `general@cgrs.in` |
 
-### 🏢 Authority
-
-```
-Email: authority@example.com
-Password: your_password
-```
+You can also register your own citizen account.
 
 ---
 
@@ -139,23 +163,33 @@ cd Citizen-Grievance-Redressal-System
 
 ---
 
+Requires Node.js 20.19+ and a MongoDB database (local or Atlas).
+
 ### 2️⃣ Backend Setup
 
 ```
 cd backend
 npm install
+copy .env.example .env      # then fill in MONGO_URI and JWT_SECRET
+npm run seed                # optional: demo accounts + sample complaints (needs SEED_PASSWORD)
 npm run dev
 ```
+
+The API runs at http://localhost:5000.
 
 ---
 
 ### 3️⃣ Frontend Setup
+
+Create `frontend/.env` containing `VITE_API_URL=http://localhost:5000/api`, then:
 
 ```
 cd frontend
 npm install
 npm run dev
 ```
+
+Open http://localhost:5173.
 
 ---
 
@@ -194,16 +228,16 @@ dist
 
 #### 💠 Login Page
 
-![Login Page](frontend/public/screenshots/home.png)
+![Login Page](docs/screenshots/home.png)
 
 #### 💠 Register Page
 
-![Register Page](frontend/public/screenshots/RegistrationPage.png)
+![Register Page](docs/screenshots/RegistrationPage.png)
 
 #### 💠 Valid Email And Domain Check
 
-![String Check](frontend/public/screenshots/registrationValidation.png)
-![Domain Check](frontend/public/screenshots/gmailValidation.png)
+![String Check](docs/screenshots/registrationValidation.png)
+![Domain Check](docs/screenshots/gmailValidation.png)
 
 ---
 
@@ -211,23 +245,23 @@ dist
 
 #### 💠 Create New Complaint
 
-![New Complaint](frontend/public/screenshots/newComplaints.png)
+![New Complaint](docs/screenshots/newComplaints.png)
 
 #### 💠 My Complaints
 
-![My Complaints](frontend/public/screenshots/my-complaints.png)
+![My Complaints](docs/screenshots/my-complaints.png)
 
 #### 💠 All Complaints Feed
 
-![All Complaints](frontend/public/screenshots/all-complaints.png)
+![All Complaints](docs/screenshots/all-complaints.png)
 
 #### 💠 Complaint Detail View
 
-![Complaint Detail](frontend/public/screenshots/complaint-detail.png)
+![Complaint Detail](docs/screenshots/complaint-detail.png)
 
 #### 💠 Duplicate Complaint Check
 
-![Complaint Detail](frontend/public/screenshots/duplicacyCheck.png)
+![Complaint Detail](docs/screenshots/duplicacyCheck.png)
 
 ---
 
@@ -235,17 +269,17 @@ dist
 
 #### 💠 Authority Panel
 
-![Authority Dashboard](frontend/public/screenshots/authority-dashboard.png)
+![Authority Dashboard](docs/screenshots/authority-dashboard.png)
 
 #### 💠 Status Update & Comments
 
-![Status Update](frontend/public/screenshots/status-update.png)
-![Status Update](frontend/public/screenshots/comment.png)
+![Status Update](docs/screenshots/status-update.png)
+![Status Update](docs/screenshots/comment.png)
 
 #### 💠 Sorting And Filtering
 
-![Filter By Status](frontend/public/screenshots/status-sort.png)
-![Filter By Area / Sort](frontend/public/screenshots/sortingAreaFiltering.png)
+![Filter By Status](docs/screenshots/status-sort.png)
+![Filter By Area / Sort](docs/screenshots/sortingAreaFiltering.png)
 
 ---
 
@@ -253,11 +287,11 @@ dist
 
 #### 💠 Email Notification (Resend)
 
-![New Complaint Filed](frontend/public/screenshots/new.jpg)
-![Complaint Deleted](frontend/public/screenshots/dlt.jpg)
-![Status Updated](frontend/public/screenshots/upd.jpg)
-![New Comment](frontend/public/screenshots/cmnt.jpg)
-![Notification Bar View](frontend/public/screenshots/notif.jpg)
+![New Complaint Filed](docs/screenshots/new.jpg)
+![Complaint Deleted](docs/screenshots/dlt.jpg)
+![Status Updated](docs/screenshots/upd.jpg)
+![New Comment](docs/screenshots/cmnt.jpg)
+![Notification Bar View](docs/screenshots/notif.jpg)
 
 ---
 

@@ -1,7 +1,5 @@
-import User from "../models/User.js";
-import { sendEmail as sendAsyncEmail } from "../utils/emailService.js";
 import express from "express";
-import path from "path";
+import { sendEmail } from "../utils/emailService.js";
 import Complaint from "../models/Complaint.js";
 import { authMiddleware } from "../middleware/authMiddleware.js";
 import { authorizeRoles } from "../middleware/roleMiddleware.js";
@@ -97,7 +95,7 @@ router.post("/check-duplicate", authMiddleware, async (req, res) => {
       department,
       locationText: { $regex: locationText, $options: "i" },
       status: { $nin: ["Resolved","Rejected"] }
-    }).select("title");
+    }).select("title locationText department upvotes authorId");
 
     if (!matches.length)
       return res.json({ duplicate:false });
@@ -148,13 +146,10 @@ router.post("/", authMiddleware, upload.array("photos",3), async (req,res)=>{
 
     /* Send ONE demo email */
 
-    await sendAsyncEmail(
+    await sendEmail(
       process.env.DEMO_EMAIL,
       "New Complaint Filed",
-      complaintCreatedTemplate(title,locationText,department),
-      null,
-      newComplaint._id,
-      "NEW_COMPLAINT"
+      complaintCreatedTemplate(title,locationText,department)
     );
 
     res.status(201).json(newComplaint);
@@ -302,13 +297,10 @@ router.delete("/:id", authMiddleware, authorizeRoles("citizen"), async (req,res)
 
     /* Notify authorities (demo email) */
 
-    await sendAsyncEmail(
+    await sendEmail(
       process.env.DEMO_EMAIL,
       "Complaint Deleted by Citizen",
-      complaintDeletedTemplate(title,location,department),
-      null,
-      null,
-      "DELETED"
+      complaintDeletedTemplate(title,location,department)
     );
 
     res.json({
@@ -415,24 +407,18 @@ router.put("/:id/status", authMiddleware, authorizeRoles("authority"), async (re
     /* Send emails based on what was updated */
 
     if(comment){
-      await sendAsyncEmail(
+      await sendEmail(
         process.env.DEMO_EMAIL,
         "New Comment on Your Complaint",
-        commentTemplate(complaint.title,comment),
-        null,
-        complaint._id,
-        "COMMENT"
+        commentTemplate(complaint.title,comment)
       );
     }
 
     if(status){
-      await sendAsyncEmail(
+      await sendEmail(
         process.env.DEMO_EMAIL,
         "Complaint Status Updated",
-        statusUpdateTemplate(complaint.title,complaint.status),
-        null,
-        complaint._id,
-        "STATUS_UPDATE"
+        statusUpdateTemplate(complaint.title,complaint.status)
       );
     }
 
@@ -470,17 +456,14 @@ router.put("/:id/reopen", authMiddleware, authorizeRoles("citizen"), async (req,
 
     await complaint.save();
 
-    await sendAsyncEmail(
+    await sendEmail(
       process.env.DEMO_EMAIL,
       "Complaint Reopened",
       complaintCreatedTemplate(
         complaint.title,
         complaint.locationText,
         complaint.department
-      ),
-      null,
-      complaint._id,
-      "REOPENED"
+      )
     );
 
     res.json({

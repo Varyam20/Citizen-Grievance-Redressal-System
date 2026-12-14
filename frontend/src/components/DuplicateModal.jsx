@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 
 export default function DuplicateModal({ complaints, onUpvote, onSubmitAnyway, onClose, currentUserId }) {
   const [upvoteError, setUpvoteError] = useState(null);
